@@ -1,5 +1,3 @@
-import math
-
 from aiohttp.web import Response, json_response as aiohttp_json_response
 
 __all__ = [
