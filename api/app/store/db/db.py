@@ -26,13 +26,7 @@ class Database:
 
     async def connect(self, *args: Any, **kwargs: Any) -> None:
         self.engine = create_async_engine(
-            (
-                f"postgresql+asyncpg://{self.app.config.db_user}"
-                f":{self.app.config.db_password}"
-                f"@{self.app.config.db_host}"
-                f":{self.app.config.db_port}"
-                f"/{self.app.config.db_name}"
-            ),
+            self.app.config.postgres_url,
             echo=True,
         )
         self.session = async_sessionmaker(

@@ -5,16 +5,7 @@ from aiohttp.web import Response, json_response as aiohttp_json_response
 __all__ = [
     "error_json_response",
     "json_response",
-    "pagination_meta",
 ]
-
-ALLOWED_IMAGE_TYPES = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-}
-
-MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
 
 def json_response(
@@ -29,16 +20,6 @@ def json_response(
     if meta is not None:
         payload["meta"] = meta
     return aiohttp_json_response(data=payload)
-
-
-def pagination_meta(page: int, limit: int, total: int) -> dict[str, int]:
-    pages = math.ceil(total / limit) if limit else 0
-    return {
-        "page": page,
-        "limit": limit,
-        "total": total,
-        "pages": pages,
-    }
 
 
 def error_json_response(
