@@ -57,7 +57,7 @@ class User(BaseImageModel):
         default=False,
     )
 
-    verification_token_hash: Mapped[str | None] = mapped_column(
+    verification_code_hash: Mapped[str | None] = mapped_column(
         String(64),
         nullable=True,
     )
