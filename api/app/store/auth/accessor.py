@@ -3,6 +3,8 @@ from sqlalchemy import select
 from app.auth.models import User
 from app.base.base_accessor import BaseAccessor
 
+__all__ = ["AuthAccessor"]
+
 
 class AuthAccessor(BaseAccessor):
     async def get_user_by_email(self, email: str) -> User | None:
