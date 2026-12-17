@@ -13,8 +13,10 @@ class Store:
         self.app = app
 
         from app.store.auth.accessor import AuthAccessor
+        from app.store.rabbitmq.accessor import RabbitMQAccessor
 
         self.auth = AuthAccessor(self.app)
+        self.rabbitmq = RabbitMQAccessor(self.app)
 
 
 def setup_store(app: "Application"):
@@ -23,3 +25,6 @@ def setup_store(app: "Application"):
 
     app.on_startup.append(app.database.connect)
     app.on_cleanup.append(app.database.disconnect)
+
+    app.on_startup.append(app.store.rabbitmq.connect)
+    app.on_cleanup.append(app.store.rabbitmq.disconnect)

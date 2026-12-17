@@ -1,6 +1,7 @@
 import typing
 from enum import StrEnum
 from pathlib import Path
+from urllib.parse import quote
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,6 +34,12 @@ class Config(BaseSettings):
     db_user: str = Field(alias="DB_USER")
     db_password: str = Field(alias="DB_PASSWORD")
 
+    rabbitmq_host: str = Field(alias="RABBITMQ_HOST")
+    rabbitmq_port: int = Field(alias="RABBITMQ_PORT", default=5672)
+    rabbitmq_user: str = Field(alias="RABBITMQ_USER")
+    rabbitmq_password: str = Field(alias="RABBITMQ_PASSWORD")
+    rabbitmq_vhost: str = Field(alias="RABBITMQ_VHOST", default="/")
+
     app_host: str = Field(alias="API_HOST", default="0.0.0.0")
     app_port: int = Field(alias="API_PORT", default=8080)
 
@@ -53,6 +60,16 @@ class Config(BaseSettings):
             f"{self.db_user}:{self.db_password}"
             f"@{self.db_host}:{self.db_port}"
             f"/{self.db_name}"
+        )
+
+
+    @property
+    def rabbitmq_url(self) -> str:
+        return (
+            f"amqp://{quote(self.rabbitmq_user, safe='')}:"
+            f"{quote(self.rabbitmq_password, safe='')}"
+            f"@{self.rabbitmq_host}:{self.rabbitmq_port}/"
+            f"{quote(self.rabbitmq_vhost, safe='')}"
         )
 
     @property
