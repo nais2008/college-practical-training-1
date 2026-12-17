@@ -10,6 +10,7 @@ from alembic import context
 from app.store.db.sqlalchemy_base import BaseModel
 from app.web.config import Config
 # models
+import app.auth.models
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

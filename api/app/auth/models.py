@@ -2,7 +2,7 @@ import datetime
 from enum import StrEnum
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, Boolean, relationship
+from sqlalchemy.orm import Boolean, Mapped, mapped_column, relationship
 
 from app.base.base_model import BaseImageModel
 from app.store.db.sqlalchemy_base import BaseModel
@@ -83,6 +83,7 @@ class UserSession(BaseModel):
         nullable=False,
         index=True,
     )
+    user: Mapped["User"] = relationship(back_populates="sessions")
 
     token_hash: Mapped[str] = mapped_column(
         String(255),
@@ -105,5 +106,3 @@ class UserSession(BaseModel):
         String(500),
         nullable=True,
     )
-
-    user: Mapped["User"] = relationship(back_populates="sessions")

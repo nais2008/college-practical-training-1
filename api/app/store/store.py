@@ -12,13 +12,9 @@ class Store:
     def __init__(self, app: "Application"):
         self.app = app
 
-        # from app.account.accessor import AccountAccessor
-        # from app.store.department.accessor import DepartmentAccessor
-        # from app.store.feedback.accessor import FeedbackAccessor
+        from app.store.auth.accessor import AuthAccessor
 
-        # self.account = AccountAccessor(self.app)
-        # self.feedback = FeedbackAccessor(self.app)
-        # self.department = DepartmentAccessor(self.app)
+        self.auth = AuthAccessor(self.app)
 
 
 def setup_store(app: "Application"):
