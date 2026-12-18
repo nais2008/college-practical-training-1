@@ -1,13 +1,12 @@
 import datetime
-import hmac
 
-from aiohttp.web_exceptions import HTTPConflict
+from aiohttp.web_exceptions import HTTPConflict, HTTPNotFound
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.base.base_accessor import BaseAccessor
 from app.auth.models import User, UserSession
-from app.auth.security import generate_verification_code, hash_password, hash_session_token, hash_verification_code
+from app.auth.security import hash_password, hash_session_token
 
 __all__ = ["AuthAccessor"]
 
@@ -15,27 +14,27 @@ __all__ = ["AuthAccessor"]
 class AuthAccessor(BaseAccessor):
     async def get_user_by_email(self, email: str) -> User | None:
         async with self.app.database.session() as session:
-            res = await session.execute(
-                select(User).where(User.email == email),
+            result = await session.execute(
+                select(User).where(User.email == email)
             )
-            return res.scalar_one_or_none()
+
+            return result.scalar_one_or_none()
 
     async def get_by_session_token(self, token: str) -> User | None:
         now = datetime.datetime.now(datetime.UTC)
 
         async with self.app.database.session() as session:
-            res = await session.execute(
+            result = await session.execute(
                 select(User)
                 .join(UserSession)
                 .where(
                     UserSession.token_hash == hash_session_token(token),
                     UserSession.revoked_at.is_(None),
                     UserSession.expires_at > now,
-                    UserSession.is_active.is_(True),
                 )
             )
 
-            return res.scalar_one_or_none()
+            return result.scalar_one_or_none()
 
     async def create_session(
         self,
@@ -44,15 +43,18 @@ class AuthAccessor(BaseAccessor):
         lifetime: datetime.timedelta,
     ) -> UserSession:
         now = datetime.datetime.now(datetime.UTC)
+
         async with self.app.database.session() as session:
             provider_session = UserSession(
-                account_id=account_id,
+                user_id=account_id,
                 token_hash=hash_session_token(token),
                 expires_at=now + lifetime,
                 created_at=now,
             )
+
             session.add(provider_session)
             await session.commit()
+            await session.refresh(provider_session)
 
             return provider_session
 
@@ -64,27 +66,21 @@ class AuthAccessor(BaseAccessor):
                     UserSession.revoked_at.is_(None),
                 )
             )
+
             provider_session = result.scalar_one_or_none()
+
             if provider_session is None:
                 return
 
-            provider_session.revoked_at = datetime.datetime.now(datetime.UTC)
-            await session.commit()
-
-    async def create_account(
-        self,
-        verification_code_hash: str,
-        verification_expires_at: datetime.datetime,
-        **values,
-    ) -> User:
-        async with self.app.database.session() as session:
-            user = User(
-                **values,
-                is_verified=False,
-                verification_code_hash=verification_code_hash,
-                verification_expires_at=verification_expires_at,
+            provider_session.revoked_at = datetime.datetime.now(
+                datetime.UTC
             )
 
+            await session.commit()
+
+    async def create_account(self, **values) -> User:
+        async with self.app.database.session() as session:
+            user = User(**values)
             session.add(user)
 
             try:
@@ -99,63 +95,29 @@ class AuthAccessor(BaseAccessor):
 
             return user
 
-    async def register(self, email: str, password: str) -> User:
-        code = generate_verification_code()
-
-        expires_at = (
-            datetime.datetime.now(datetime.UTC)
-            + datetime.timedelta(minutes=10)
-        )
-
-        user = await self.accessor.create_account(
-            email=email,
-            password_hash=hash_password(password),
-            verification_code_hash=hash_verification_code(
-                code,
-                self.app.config.secret_key,
-            ),
-            verification_expires_at=expires_at,
-        )
-
-        await self.email_service.send_verification_code(email, code)
-
-        return user
-
-    async def verify_email(self, email: str, code: str) -> User:
-        now = datetime.datetime.now(datetime.UTC)
-
+    async def update_account(self, user_id: int, **values) -> User:
         async with self.app.database.session() as session:
-            result = await self.get_user_by_email(email)
-
-            user = result.scalar_one_or_none()
+            user = await session.get(User, user_id)
 
             if user is None:
-                raise HTTPConflict(text="Invalid verification code")
+                raise HTTPNotFound(text="User not found")
 
-            if user.is_verified:
-                raise HTTPConflict(text="Email already verified")
+            if "password" in values:
+                values["password_hash"] = hash_password(
+                    values.pop("password")
+                )
 
-            if (
-                user.verification_expires_at is None
-                or user.verification_expires_at <= now
-            ):
-                raise HTTPConflict(text="Verification code expired")
+            for key, value in values.items():
+                setattr(user, key, value)
 
-            expected_hash = hash_verification_code(
-                code,
-                self.app.config.secret_key,
-            )
+            try:
+                await session.commit()
+            except IntegrityError as exc:
+                await session.rollback()
+                raise HTTPConflict(
+                    text="User with this email already exists"
+                ) from exc
 
-            if not hmac.compare_digest(
-                user.verification_code_hash or "",
-                expected_hash,
-            ):
-                raise HTTPConflict(text="Invalid verification code")
-
-            user.is_verified = True
-            user.verification_code_hash = None
-            user.verification_expires_at = None
-
-            await session.commit()
+            await session.refresh(user)
 
             return user

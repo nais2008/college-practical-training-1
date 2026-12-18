@@ -2,7 +2,7 @@ import datetime
 from enum import StrEnum
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text
-from sqlalchemy.orm import Boolean, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.base.base_model import BaseImageModel
 from app.store.db.sqlalchemy_base import BaseModel
@@ -46,27 +46,6 @@ class User(BaseImageModel):
         default=lambda: datetime.datetime.now(datetime.UTC),
     )
 
-    avatar: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True,
-    )
-
-    is_verified: Mapped[bool] = mapped_column(
-        Boolean,
-        nullable=False,
-        default=False,
-    )
-
-    verification_code_hash: Mapped[str | None] = mapped_column(
-        String(64),
-        nullable=True,
-    )
-
-    verification_expires_at: Mapped[datetime.datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True,
-    )
-
     sessions: Mapped[list["UserSession"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
@@ -83,7 +62,10 @@ class UserSession(BaseModel):
         nullable=False,
         index=True,
     )
-    user: Mapped["User"] = relationship(back_populates="sessions")
+
+    user: Mapped["User"] = relationship(
+        back_populates="sessions",
+    )
 
     token_hash: Mapped[str] = mapped_column(
         String(255),
@@ -100,6 +82,11 @@ class UserSession(BaseModel):
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.datetime.now(datetime.UTC),
+    )
+
+    revoked_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
 
     user_agent: Mapped[str | None] = mapped_column(

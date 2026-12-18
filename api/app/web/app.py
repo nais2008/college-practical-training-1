@@ -5,6 +5,7 @@ from aiohttp.web import (
 )
 from aiohttp_apispec import setup_aiohttp_apispec
 
+from app.web.static import setup_static_routes
 from app.store.db.db import Database
 from app.store.store import Store, setup_store
 from app.web.config import Config, setup_config
@@ -49,14 +50,15 @@ app = Application()
 
 def setup_app() -> Application:
     setup_config(app)
+    setup_static_routes(app)
     setup_routes(app)
     setup_aiohttp_apispec(
         app,
         title="thx doctor",
         url="/docs/json",
         swagger_path="/docs",
-        # prefix="/api",
     )
     setup_middlewares(app)
     setup_store(app)
+
     return app

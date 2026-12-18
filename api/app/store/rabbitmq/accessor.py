@@ -1,4 +1,4 @@
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 import aio_pika
 from aio_pika.abc import (
@@ -15,6 +15,7 @@ __all__ = ["RabbitMQAccessor"]
 class RabbitMQAccessor(BaseAccessor):
     connection: AbstractRobustConnection | None = None
     channel: AbstractRobustChannel | None = None
+    consumer_tags = []
 
     async def connect(self, app) -> None:
         self.connection = await aio_pika.connect_robust(
@@ -25,11 +26,18 @@ class RabbitMQAccessor(BaseAccessor):
         await self.channel.set_qos(prefetch_count=10)
 
     async def disconnect(self, app) -> None:
+        for queue, consumer_tag in self.consumer_tags:
+            await queue.cancel(consumer_tag)
+
+        self.consumer_tags.clear()
+
+        if self.channel is not None:
+            await self.channel.close()
+            self.channel = None
+
         if self.connection is not None:
             await self.connection.close()
-
-        self.connection = None
-        self.channel = None
+            self.connection = None
 
     async def declare_queue(
         self,
@@ -75,5 +83,8 @@ class RabbitMQAccessor(BaseAccessor):
             queue_name,
             durable=True,
         )
+
+        consumer_tag = await queue.consume(callback)
+        self.consumer_tags.append((queue, consumer_tag))
 
         await queue.consume(callback)
