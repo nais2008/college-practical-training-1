@@ -5,12 +5,12 @@ from aiohttp.web import (
 )
 from aiohttp_apispec import setup_aiohttp_apispec
 
-from app.web.static import setup_static_routes
 from app.store.db.db import Database
 from app.store.store import Store, setup_store
 from app.web.config import Config, setup_config
 from app.web.middlewares import setup_middlewares
 from app.web.routes import setup_routes
+from app.web.static import setup_static_routes
 
 __all__ = ["Application", "Request", "View", "setup_app"]
 

@@ -1,24 +1,23 @@
-
 from datetime import timedelta
 
-from aiohttp.web_exceptions import HTTPBadRequest, HTTPConflict
+from aiohttp.web_exceptions import HTTPConflict
 from aiohttp_apispec import docs, request_schema, response_schema
 
-from app.web.app import View
 from app.auth.schemas import (
+    ErrorResponseSchema,
     LoginSchema,
-    RegisterSchema,
+    LogoutResponseSchema,
     OkUserResponseSchema,
+    RegisterSchema,
     UpdateAccountSchema,
     UserResponseSchema,
-    LogoutResponseSchema,
-    ErrorResponseSchema,
 )
 from app.auth.security import (
     create_session_token,
     hash_password,
     verify_password,
 )
+from app.web.app import View
 from app.web.utils import (
     delete_file,
     error_json_response,
@@ -27,10 +26,10 @@ from app.web.utils import (
 )
 
 __all__ = [
-    "RegisterView",
     "LoginView",
     "LogoutView",
     "MeView",
+    "RegisterView",
 ]
 
 SESSION_COOKIE = "session"
@@ -139,9 +138,7 @@ class MeView(View):
                 message="Unauthorized",
             )
 
-        user = await self.request.app.store.auth.get_by_session_token(
-            token
-        )
+        user = await self.request.app.store.auth.get_by_session_token(token)
 
         if user is None:
             return error_json_response(
@@ -176,9 +173,7 @@ class MeView(View):
                 message="Unauthorized",
             )
 
-        if not self.request.content_type.startswith(
-            "multipart/form-data"
-        ):
+        if not self.request.content_type.startswith("multipart/form-data"):
             return error_json_response(
                 400,
                 message="Expected multipart/form-data",
@@ -198,9 +193,7 @@ class MeView(View):
                         )
 
                     if field.name in values:
-                        raise ValueError(
-                            f"Duplicate field: {field.name}"
-                        )
+                        raise ValueError(f"Duplicate field: {field.name}")
 
                     values[field.name] = await field.text()
 
@@ -214,9 +207,7 @@ class MeView(View):
                     )
 
                 else:
-                    raise ValueError(
-                        f"Unknown field: {field.name}"
-                    )
+                    raise ValueError(f"Unknown field: {field.name}")
 
             data = UpdateAccountSchema().load(
                 values,

@@ -4,9 +4,9 @@ from aiohttp.web_exceptions import HTTPConflict, HTTPNotFound
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.base.base_accessor import BaseAccessor
 from app.auth.models import User, UserSession
 from app.auth.security import hash_password, hash_session_token
+from app.base.base_accessor import BaseAccessor
 
 __all__ = ["AuthAccessor"]
 
@@ -72,9 +72,7 @@ class AuthAccessor(BaseAccessor):
             if provider_session is None:
                 return
 
-            provider_session.revoked_at = datetime.datetime.now(
-                datetime.UTC
-            )
+            provider_session.revoked_at = datetime.datetime.now(datetime.UTC)
 
             await session.commit()
 
@@ -103,9 +101,7 @@ class AuthAccessor(BaseAccessor):
                 raise HTTPNotFound(text="User not found")
 
             if "password" in values:
-                values["password_hash"] = hash_password(
-                    values.pop("password")
-                )
+                values["password_hash"] = hash_password(values.pop("password"))
 
             for key, value in values.items():
                 setattr(user, key, value)

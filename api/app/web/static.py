@@ -1,8 +1,9 @@
-from pathlib import Path
 import typing
+from pathlib import Path
 
 if typing.TYPE_CHECKING:
     from app.web.app import Application
+
 
 def setup_static_routes(app: "Application"):
     uploads_path = Path("uploads").resolve()

@@ -3,13 +3,13 @@ from marshmallow import Schema, fields, validate
 from app.auth.models import AccountRole
 
 __all__ = [
-    "RegisterSchema",
+    "ErrorResponseSchema",
     "LoginSchema",
+    "LogoutResponseSchema",
+    "OkUserResponseSchema",
+    "RegisterSchema",
     "UpdateAccountSchema",
     "UserResponseSchema",
-    "OkUserResponseSchema",
-    "LogoutResponseSchema",
-    "ErrorResponseSchema",
 ]
 
 
@@ -22,10 +22,12 @@ class RegisterSchema(Schema):
     )
     role = fields.String(
         required=True,
-        validate=validate.OneOf([
-            AccountRole.APPLICANT.value,
-            AccountRole.EXECUTOR.value,
-        ]),
+        validate=validate.OneOf(
+            [
+                AccountRole.APPLICANT.value,
+                AccountRole.EXECUTOR.value,
+            ]
+        ),
     )
 
 

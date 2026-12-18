@@ -62,7 +62,6 @@ class Config(BaseSettings):
             f"/{self.db_name}"
         )
 
-
     @property
     def rabbitmq_url(self) -> str:
         return (
