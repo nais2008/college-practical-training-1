@@ -54,7 +54,7 @@ def setup_app() -> Application:
     setup_routes(app)
     setup_aiohttp_apispec(
         app,
-        title="thx doctor",
+        title="Service Desk",
         url="/docs/json",
         swagger_path="/docs",
     )
