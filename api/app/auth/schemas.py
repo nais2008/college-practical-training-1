@@ -1,9 +1,9 @@
-from marshmallow import Schema, fields, validate
+from marshmallow import Schema, fields as ma_fields, validate
 
 from app.auth.models import AccountRole
+from app.web.schemas import OkResponseSchema
 
 __all__ = [
-    "ErrorResponseSchema",
     "LoginSchema",
     "LogoutResponseSchema",
     "OkUserResponseSchema",
@@ -14,13 +14,13 @@ __all__ = [
 
 
 class RegisterSchema(Schema):
-    email = fields.Email(required=True)
-    password = fields.String(
+    email = ma_fields.Email(required=True)
+    password = ma_fields.String(
         required=True,
         validate=validate.Length(min=8, max=128),
         load_only=True,
     )
-    role = fields.String(
+    role = ma_fields.String(
         required=True,
         validate=validate.OneOf(
             [
@@ -32,8 +32,8 @@ class RegisterSchema(Schema):
 
 
 class LoginSchema(Schema):
-    email = fields.Email(required=True)
-    password = fields.String(
+    email = ma_fields.Email(required=True)
+    password = ma_fields.String(
         required=True,
         validate=validate.Length(min=8, max=128),
         load_only=True,
@@ -41,38 +41,30 @@ class LoginSchema(Schema):
 
 
 class UpdateAccountSchema(Schema):
-    email = fields.Email()
-    password = fields.String(
+    email = ma_fields.Email()
+    password = ma_fields.String(
         load_only=True,
         validate=validate.Length(min=8, max=128),
     )
 
 
 class UserResponseSchema(Schema):
-    id = fields.Integer(required=True)
-    email = fields.Email(required=True)
-    role = fields.String(required=True)
-    avatar = fields.String(
+    id = ma_fields.Integer(required=True)
+    email = ma_fields.Email(required=True)
+    role = ma_fields.String(required=True)
+    avatar = ma_fields.String(
         attribute="image_path",
         allow_none=True,
     )
 
 
-class OkUserResponseSchema(Schema):
-    status = fields.String(required=True)
-    data = fields.Nested(UserResponseSchema, required=True)
+class OkUserResponseSchema(OkResponseSchema):
+    data = ma_fields.Nested(UserResponseSchema, required=True)
 
 
 class LogoutDataSchema(Schema):
-    message = fields.String(required=True)
+    message = ma_fields.String(required=True)
 
 
-class LogoutResponseSchema(Schema):
-    status = fields.String(required=True)
-    data = fields.Nested(LogoutDataSchema, required=True)
-
-
-class ErrorResponseSchema(Schema):
-    status = fields.String(required=True)
-    message = fields.String(required=True)
-    data = fields.Dict()
+class LogoutResponseSchema(OkResponseSchema):
+    data = ma_fields.Nested(LogoutDataSchema, required=True)

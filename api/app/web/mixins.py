@@ -1,4 +1,3 @@
-
 from aiohttp.web_exceptions import HTTPForbidden, HTTPUnauthorized
 
 from app.auth.models import AccountRole
@@ -8,12 +7,12 @@ SESSION_COOKIE_NAME = "session"
 
 __all__ = [
     "SESSION_COOKIE_NAME",
-    "AuthRequiredMixin",
-    "ExecutorRequiredMixin",
     "AdminRequiredMixin",
-    "AuthRequiredView",
-    "ExecutorRequiredView",
     "AdminRequiredView",
+    "AuthRequiredMixin",
+    "AuthRequiredView",
+    "ExecutorRequiredMixin",
+    "ExecutorRequiredView",
 ]
 
 

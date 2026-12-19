@@ -1,5 +1,5 @@
-import typing
 import datetime
+import typing
 from enum import StrEnum
 
 from sqlalchemy import (
@@ -26,11 +26,11 @@ if typing.TYPE_CHECKING:
 
 
 __all__ = [
-    "TicketStatus",
-    "TicketPriority",
     "Ticket",
     "TicketAttachment",
     "TicketHistory",
+    "TicketPriority",
+    "TicketStatus",
     "ticket_tags",
 ]
 
@@ -91,9 +91,7 @@ class Ticket(BaseImageModel):
             TicketStatus,
             name="ticket_status",
             native_enum=False,
-            values_callable=lambda enum: [
-                item.value for item in enum
-            ],
+            values_callable=lambda enum: [item.value for item in enum],
         ),
         nullable=False,
         default=TicketStatus.NEW,
@@ -104,9 +102,7 @@ class Ticket(BaseImageModel):
             TicketPriority,
             name="ticket_priority",
             native_enum=False,
-            values_callable=lambda enum: [
-                item.value for item in enum
-            ],
+            values_callable=lambda enum: [item.value for item in enum],
         ),
         nullable=False,
         default=TicketPriority.MEDIUM,

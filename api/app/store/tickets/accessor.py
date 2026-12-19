@@ -1,4 +1,3 @@
-
 from aiohttp.web_exceptions import (
     HTTPConflict,
     HTTPForbidden,
@@ -67,9 +66,7 @@ class TicketAccessor(BaseAccessor):
         role: AccountRole,
     ) -> None:
         if account.role != role:
-            raise HTTPForbidden(
-                text="Insufficient permissions"
-            )
+            raise HTTPForbidden(text="Insufficient permissions")
 
     @staticmethod
     def _check_ticket_access(
@@ -92,9 +89,7 @@ class TicketAccessor(BaseAccessor):
         ):
             return
 
-        raise HTTPForbidden(
-            text="You do not have access to this ticket"
-        )
+        raise HTTPForbidden(text="You do not have access to this ticket")
 
     @staticmethod
     async def _get_ticket(
@@ -113,9 +108,7 @@ class TicketAccessor(BaseAccessor):
         ticket = result.scalar_one_or_none()
 
         if ticket is None:
-            raise HTTPNotFound(
-                text="Ticket not found"
-            )
+            raise HTTPNotFound(text="Ticket not found")
 
         return ticket
 
@@ -142,9 +135,7 @@ class TicketAccessor(BaseAccessor):
         ticket = result.scalar_one_or_none()
 
         if ticket is None:
-            raise HTTPNotFound(
-                text="Ticket not found"
-            )
+            raise HTTPNotFound(text="Ticket not found")
 
         return ticket
 
@@ -160,9 +151,7 @@ class TicketAccessor(BaseAccessor):
             )
 
             if category is None:
-                raise HTTPNotFound(
-                    text="Category not found"
-                )
+                raise HTTPNotFound(text="Category not found")
 
             tag_ids = set(values.pop("tag_ids", []))
 
@@ -174,9 +163,7 @@ class TicketAccessor(BaseAccessor):
                 tags = list(result.scalars().all())
 
                 if len(tags) != len(tag_ids):
-                    raise HTTPNotFound(
-                        text="Tag not found"
-                    )
+                    raise HTTPNotFound(text="Tag not found")
             else:
                 tags = []
 
@@ -227,6 +214,8 @@ class TicketAccessor(BaseAccessor):
         status: TicketStatus | None = None,
         category_id: int | None = None,
         priority: TicketPriority | None = None,
+        tag_ids: list[int] | None = None,
+        executor_id: int | None = None,
         limit: int = 20,
         offset: int = 0,
     ) -> list[Ticket]:
@@ -237,12 +226,13 @@ class TicketAccessor(BaseAccessor):
                 selectinload(Ticket.executor),
                 selectinload(Ticket.tags),
                 selectinload(Ticket.attachments),
+                selectinload(Ticket.history).selectinload(
+                    TicketHistory.account
+                ),
             )
 
             if account.role == AccountRole.APPLICANT:
-                query = query.where(
-                    Ticket.author_id == account.id
-                )
+                query = query.where(Ticket.author_id == account.id)
 
             elif account.role == AccountRole.EXECUTOR:
                 query = query.where(
@@ -250,37 +240,31 @@ class TicketAccessor(BaseAccessor):
                         Ticket.executor_id == account.id,
                         (
                             Ticket.executor_id.is_(None)
-                            & (
-                                Ticket.status
-                                == TicketStatus.NEW
-                            )
+                            & (Ticket.status == TicketStatus.NEW)
                         ),
                     )
                 )
 
             elif account.role != AccountRole.ADMIN:
-                raise HTTPForbidden(
-                    text="Insufficient permissions"
-                )
+                raise HTTPForbidden(text="Insufficient permissions")
 
             if status is not None:
-                query = query.where(
-                    Ticket.status == status
-                )
+                query = query.where(Ticket.status == status)
 
             if category_id is not None:
-                query = query.where(
-                    Ticket.category_id == category_id
-                )
+                query = query.where(Ticket.category_id == category_id)
 
             if priority is not None:
-                query = query.where(
-                    Ticket.priority == priority
-                )
+                query = query.where(Ticket.priority == priority)
+
+            if executor_id is not None:
+                query = query.where(Ticket.executor_id == executor_id)
+
+            if tag_ids:
+                query = query.where(Ticket.tags.any(Tag.id.in_(tag_ids)))
 
             query = (
-                query
-                .order_by(Ticket.created_at.desc())
+                query.order_by(Ticket.created_at.desc())
                 .limit(limit)
                 .offset(offset)
             )
@@ -309,9 +293,7 @@ class TicketAccessor(BaseAccessor):
                 ticket.status != TicketStatus.NEW
                 or ticket.executor_id is not None
             ):
-                raise HTTPConflict(
-                    text="Ticket is not available"
-                )
+                raise HTTPConflict(text="Ticket is not available")
 
             ticket.executor_id = executor.id
             ticket.status = TicketStatus.IN_WORK
@@ -361,9 +343,7 @@ class TicketAccessor(BaseAccessor):
                 ticket.status != TicketStatus.NEW
                 or ticket.executor_id is not None
             ):
-                raise HTTPConflict(
-                    text="Ticket is not available"
-                )
+                raise HTTPConflict(text="Ticket is not available")
 
             executor = await session.get(
                 User,
@@ -371,9 +351,7 @@ class TicketAccessor(BaseAccessor):
             )
 
             if executor is None:
-                raise HTTPNotFound(
-                    text="Executor not found"
-                )
+                raise HTTPNotFound(text="Executor not found")
 
             self._check_role(
                 executor,
@@ -426,9 +404,7 @@ class TicketAccessor(BaseAccessor):
                     )
 
             elif account.role != AccountRole.ADMIN:
-                raise HTTPForbidden(
-                    text="Insufficient permissions"
-                )
+                raise HTTPForbidden(text="Insufficient permissions")
 
             if status not in ALLOWED_TRANSITIONS[ticket.status]:
                 raise HTTPConflict(
@@ -519,17 +495,11 @@ class TicketAccessor(BaseAccessor):
             tags = list(result.scalars().all())
 
             if len(tags) != len(unique_ids):
-                raise HTTPNotFound(
-                    text="Tag not found"
-                )
+                raise HTTPNotFound(text="Tag not found")
 
-            old_ids = sorted(
-                tag.id for tag in ticket.tags
-            )
+            old_ids = sorted(tag.id for tag in ticket.tags)
 
-            new_ids = sorted(
-                tag.id for tag in tags
-            )
+            new_ids = sorted(tag.id for tag in tags)
 
             ticket.tags = tags
 
@@ -594,18 +564,14 @@ class TicketAccessor(BaseAccessor):
         async with self.app.database.session() as session:
             result = await session.execute(
                 select(TicketAttachment)
-                .where(
-                    TicketAttachment.id == attachment_id
-                )
+                .where(TicketAttachment.id == attachment_id)
                 .with_for_update()
             )
 
             attachment = result.scalar_one_or_none()
 
             if attachment is None:
-                raise HTTPNotFound(
-                    text="Attachment not found"
-                )
+                raise HTTPNotFound(text="Attachment not found")
 
             ticket = await session.get(
                 Ticket,
@@ -613,9 +579,7 @@ class TicketAccessor(BaseAccessor):
             )
 
             if ticket is None:
-                raise HTTPNotFound(
-                    text="Ticket not found"
-                )
+                raise HTTPNotFound(text="Ticket not found")
 
             self._check_ticket_access(
                 ticket,

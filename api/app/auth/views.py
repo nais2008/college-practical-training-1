@@ -3,9 +3,7 @@ from datetime import timedelta
 from aiohttp.web_exceptions import HTTPConflict
 from aiohttp_apispec import docs, request_schema, response_schema
 
-from app.web.mixins import AuthRequiredView
 from app.auth.schemas import (
-    ErrorResponseSchema,
     LoginSchema,
     LogoutResponseSchema,
     OkUserResponseSchema,
@@ -19,6 +17,8 @@ from app.auth.security import (
     verify_password,
 )
 from app.web.app import View
+from app.web.mixins import AuthRequiredView
+from app.web.schemas import ErrorResponseSchema
 from app.web.utils import (
     delete_file,
     error_json_response,
@@ -164,9 +164,7 @@ class MeView(AuthRequiredView):
                         )
 
                     if field.name in values:
-                        raise ValueError(
-                            f"Duplicate field: {field.name}"
-                        )
+                        raise ValueError(f"Duplicate field: {field.name}")
 
                     values[field.name] = await field.text()
 
@@ -180,9 +178,7 @@ class MeView(AuthRequiredView):
                     )
 
                 else:
-                    raise ValueError(
-                        f"Unknown field: {field.name}"
-                    )
+                    raise ValueError(f"Unknown field: {field.name}")
 
             data = UpdateAccountSchema().load(
                 values,
@@ -206,10 +202,7 @@ class MeView(AuthRequiredView):
             if new_image_path:
                 delete_file(new_image_path)
 
-            return error_json_response(
-                400,
-                message=str(exc),
-            )
+            return error_json_response(400, message=str(exc))
 
         except HTTPConflict:
             if new_image_path:

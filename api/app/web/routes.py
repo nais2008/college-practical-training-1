@@ -8,5 +8,11 @@ __all__ = ["setup_routes"]
 
 def setup_routes(app: "Application"):
     from app.auth.routes import setup_routes as setup_auth_routes
+    from app.categories.routes import setup_routes as setup_categories_routes
+    from app.tags.routes import setup_routes as setup_tags_routes
+    from app.tickets.routes import setup_routes as setup_tickets_routes
 
     setup_auth_routes(app)
+    setup_categories_routes(app)
+    setup_tags_routes(app)
+    setup_tickets_routes(app)
