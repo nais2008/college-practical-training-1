@@ -11,6 +11,9 @@ from app.store.db.sqlalchemy_base import BaseModel
 from app.web.config import Config
 # models
 import app.auth.models
+import app.categories.models
+import app.tags.models
+import app.tickets.models
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

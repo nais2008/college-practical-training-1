@@ -3,6 +3,7 @@ from datetime import timedelta
 from aiohttp.web_exceptions import HTTPConflict
 from aiohttp_apispec import docs, request_schema, response_schema
 
+from app.web.mixins import AuthRequiredView
 from app.auth.schemas import (
     ErrorResponseSchema,
     LoginSchema,
@@ -125,26 +126,11 @@ class LogoutView(View):
         return response
 
 
-class MeView(View):
+class MeView(AuthRequiredView):
     @docs(tags=["Auth"], summary="Get current account")
     @response_schema(OkUserResponseSchema, code=200)
-    @response_schema(ErrorResponseSchema, code=401)
     async def get(self):
-        token = self.request.cookies.get(SESSION_COOKIE)
-
-        if not token:
-            return error_json_response(
-                401,
-                message="Unauthorized",
-            )
-
-        user = await self.request.app.store.auth.get_by_session_token(token)
-
-        if user is None:
-            return error_json_response(
-                401,
-                message="Unauthorized",
-            )
+        user = self.request["account"]
 
         return json_response(
             data=UserResponseSchema().dump(user),
@@ -153,25 +139,10 @@ class MeView(View):
     @docs(tags=["Auth"], summary="Update current account")
     @response_schema(OkUserResponseSchema, code=200)
     @response_schema(ErrorResponseSchema, code=400)
-    @response_schema(ErrorResponseSchema, code=401)
     @response_schema(ErrorResponseSchema, code=409)
     async def patch(self):
-        token = self.request.cookies.get(SESSION_COOKIE)
-
-        if not token:
-            return error_json_response(
-                401,
-                message="Unauthorized",
-            )
-
-        accessor = self.request.app.store.auth
-        user = await accessor.get_by_session_token(token)
-
-        if user is None:
-            return error_json_response(
-                401,
-                message="Unauthorized",
-            )
+        accessor = self.store.auth
+        user = self.request["account"]
 
         if not self.request.content_type.startswith("multipart/form-data"):
             return error_json_response(
@@ -193,7 +164,9 @@ class MeView(View):
                         )
 
                     if field.name in values:
-                        raise ValueError(f"Duplicate field: {field.name}")
+                        raise ValueError(
+                            f"Duplicate field: {field.name}"
+                        )
 
                     values[field.name] = await field.text()
 
@@ -207,7 +180,9 @@ class MeView(View):
                     )
 
                 else:
-                    raise ValueError(f"Unknown field: {field.name}")
+                    raise ValueError(
+                        f"Unknown field: {field.name}"
+                    )
 
             data = UpdateAccountSchema().load(
                 values,

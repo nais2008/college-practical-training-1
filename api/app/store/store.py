@@ -14,10 +14,11 @@ class Store:
 
         from app.store.auth.accessor import AuthAccessor
         from app.store.rabbitmq.accessor import RabbitMQAccessor
+        from app.store.tickets.accessor import TicketAccessor
 
         self.auth = AuthAccessor(self.app)
         self.rabbitmq = RabbitMQAccessor(self.app)
-
+        self.tickets = TicketAccessor(self.app)
 
 def setup_store(app: "Application"):
     app.database = Database(app)
