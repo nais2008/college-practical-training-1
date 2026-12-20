@@ -5,6 +5,7 @@ from aiohttp.web_exceptions import (
 )
 from aiohttp_apispec import docs, request_schema, response_schema
 
+from app.tickets.models import TicketStatus
 from app.tickets.schemas import (
     TicketAssignSchema,
     TicketCreateSchema,
@@ -224,7 +225,7 @@ class TicketStatusView(ExecutorRequiredView):
             ticket = await self.store.tickets.change_status(
                 ticket_id=ticket_id,
                 account=self.request["account"],
-                status=data["status"],
+                status=TicketStatus(data["status"]),
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
@@ -267,7 +268,7 @@ class TicketTakeView(ExecutorRequiredView):
         try:
             ticket = await self.store.tickets.take_ticket(
                 ticket_id=ticket_id,
-                account=self.request["account"],
+                executor=self.request["account"],
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
@@ -290,7 +291,7 @@ class TicketAssignView(AdminRequiredView):
             ticket = await self.store.tickets.assign_executor(
                 ticket_id=ticket_id,
                 executor_id=data["executor_id"],
-                account=self.request["account"],
+                admin=self.request["account"],
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)

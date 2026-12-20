@@ -17,7 +17,7 @@ __all__ = [
 
 
 class AuthRequiredMixin:
-    async def _iter(self):
+    async def _authenticate(self):
         token = self.request.cookies.get(SESSION_COOKIE_NAME)
 
         if not token:
@@ -30,27 +30,33 @@ class AuthRequiredMixin:
 
         self.request["account"] = account
 
+    async def _iter(self):
+        await self._authenticate()
         return await super()._iter()
 
 
 class ExecutorRequiredMixin(AuthRequiredMixin):
     async def _iter(self):
-        await super()._iter()
+        await self._authenticate()
 
         account = self.request["account"]
 
         if account.role != AccountRole.EXECUTOR:
             raise HTTPForbidden(text="Executor access required")
 
+        return await View._iter(self)
+
 
 class AdminRequiredMixin(AuthRequiredMixin):
     async def _iter(self):
-        await super()._iter()
+        await self._authenticate()
 
         account = self.request["account"]
 
         if account.role != AccountRole.ADMIN:
             raise HTTPForbidden(text="Admin access required")
+
+        return await View._iter(self)
 
 
 class AuthRequiredView(AuthRequiredMixin, View):

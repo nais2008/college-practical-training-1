@@ -1,90 +1,25 @@
-from collections.abc import Awaitable, Callable
-
-import aio_pika
-from aio_pika.abc import (
-    AbstractIncomingMessage,
-    AbstractRobustChannel,
-    AbstractRobustConnection,
-)
-
 from app.base.base_accessor import BaseAccessor
+from shared.rabbitmq import RabbitMQAccessor as SharedRabbitMQAccessor
 
 __all__ = ["RabbitMQAccessor"]
 
 
 class RabbitMQAccessor(BaseAccessor):
-    connection: AbstractRobustConnection | None = None
-    channel: AbstractRobustChannel | None = None
-    consumer_tags = []
+    def __init__(self, app) -> None:
+        super().__init__(app)
+        self.client = SharedRabbitMQAccessor(app.config.rabbitmq_url)
 
     async def connect(self, app) -> None:
-        self.connection = await aio_pika.connect_robust(
-            app.config.rabbitmq_url,
-        )
-
-        self.channel = await self.connection.channel()
-        await self.channel.set_qos(prefetch_count=10)
+        await self.client.connect()
 
     async def disconnect(self, app) -> None:
-        for queue, consumer_tag in self.consumer_tags:
-            await queue.cancel(consumer_tag)
+        await self.client.disconnect()
 
-        self.consumer_tags.clear()
+    async def declare_queue(self, name: str, **kwargs):
+        return await self.client.declare_queue(name, **kwargs)
 
-        if self.channel is not None:
-            await self.channel.close()
-            self.channel = None
+    async def publish(self, queue_name: str, message: bytes, **kwargs) -> None:
+        await self.client.publish(queue_name, message, **kwargs)
 
-        if self.connection is not None:
-            await self.connection.close()
-            self.connection = None
-
-    async def declare_queue(
-        self,
-        name: str,
-        durable: bool = True,
-    ):
-        if self.channel is None:
-            raise RuntimeError("RabbitMQ is not connected")
-
-        return await self.channel.declare_queue(
-            name,
-            durable=durable,
-        )
-
-    async def publish(
-        self,
-        queue_name: str,
-        message: bytes,
-    ) -> None:
-        if self.channel is None:
-            raise RuntimeError("RabbitMQ is not connected")
-
-        await self.channel.default_exchange.publish(
-            aio_pika.Message(
-                body=message,
-                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-            ),
-            routing_key=queue_name,
-        )
-
-    async def consume(
-        self,
-        queue_name: str,
-        callback: Callable[
-            [AbstractIncomingMessage],
-            Awaitable[None],
-        ],
-    ) -> None:
-        if self.channel is None:
-            raise RuntimeError("RabbitMQ is not connected")
-
-        queue = await self.channel.declare_queue(
-            queue_name,
-            durable=True,
-        )
-
-        consumer_tag = await queue.consume(callback)
-        self.consumer_tags.append((queue, consumer_tag))
-
-        await queue.consume(callback)
+    async def consume(self, queue_name: str, callback, **kwargs) -> None:
+        await self.client.consume(queue_name, callback, **kwargs)

@@ -16,7 +16,11 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
+    "service-desk-shared",
 ]
+
+[tool.uv.sources]
+service-desk-shared = { path = "../shared" }
 
 [dependency-groups]
 dev = [

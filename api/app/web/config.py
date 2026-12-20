@@ -1,10 +1,10 @@
 import typing
 from enum import StrEnum
 from pathlib import Path
-from urllib.parse import quote
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from shared.config import build_amqp_url
 
 if typing.TYPE_CHECKING:
     from app.web.app import Application
@@ -64,11 +64,12 @@ class Config(BaseSettings):
 
     @property
     def rabbitmq_url(self) -> str:
-        return (
-            f"amqp://{quote(self.rabbitmq_user, safe='')}:"
-            f"{quote(self.rabbitmq_password, safe='')}"
-            f"@{self.rabbitmq_host}:{self.rabbitmq_port}/"
-            f"{quote(self.rabbitmq_vhost, safe='')}"
+        return build_amqp_url(
+            host=self.rabbitmq_host,
+            port=self.rabbitmq_port,
+            user=self.rabbitmq_user,
+            password=self.rabbitmq_password,
+            vhost=self.rabbitmq_vhost,
         )
 
     @property

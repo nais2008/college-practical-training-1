@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+**/.venv
+**/.ruff_cache
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+api/uploads
+notification/.pytest_cache

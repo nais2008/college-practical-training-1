@@ -153,6 +153,7 @@ class TicketAccessor(BaseAccessor):
             if category is None:
                 raise HTTPNotFound(text="Category not found")
 
+            values.pop("tags", None)
             tag_ids = set(values.pop("tag_ids", []))
 
             if tag_ids:
@@ -317,10 +318,18 @@ class TicketAccessor(BaseAccessor):
 
             await session.commit()
 
-            return await self._load_ticket(
+            loaded_ticket = await self._load_ticket(
                 session,
                 ticket.id,
             )
+
+            await self.app.store.notifications.publish_ticket_status_change(
+                loaded_ticket,
+                TicketStatus.NEW,
+                TicketStatus.IN_WORK,
+            )
+
+            return loaded_ticket
 
     async def assign_executor(
         self,
@@ -380,10 +389,18 @@ class TicketAccessor(BaseAccessor):
 
             await session.commit()
 
-            return await self._load_ticket(
+            loaded_ticket = await self._load_ticket(
                 session,
                 ticket.id,
             )
+
+            await self.app.store.notifications.publish_ticket_status_change(
+                loaded_ticket,
+                TicketStatus.NEW,
+                TicketStatus.IN_WORK,
+            )
+
+            return loaded_ticket
 
     async def change_status(
         self,
@@ -428,10 +445,18 @@ class TicketAccessor(BaseAccessor):
 
             await session.commit()
 
-            return await self._load_ticket(
+            loaded_ticket = await self._load_ticket(
                 session,
                 ticket.id,
             )
+
+            await self.app.store.notifications.publish_ticket_status_change(
+                loaded_ticket,
+                old_status,
+                status,
+            )
+
+            return loaded_ticket
 
     async def change_priority(
         self,

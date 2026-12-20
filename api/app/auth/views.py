@@ -91,6 +91,8 @@ class LoginView(View):
             lifetime=SESSION_LIFETIME,
         )
 
+        await self.store.notifications.publish_login(user)
+
         response = json_response(
             data=UserResponseSchema().dump(user),
         )
