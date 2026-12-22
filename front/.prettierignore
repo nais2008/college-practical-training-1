@@ -1,0 +1,7 @@
+.next
+node_modules
+public
+src/components/liquid-glass
+*.ico
+*.lock
+AGENTS.md

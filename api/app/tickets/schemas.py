@@ -8,6 +8,7 @@ __all__ = [
     "TicketAssignSchema",
     "TicketAttachmentResponseSchema",
     "TicketCreateSchema",
+    "TicketEditSchema",
     "TicketFilterSchema",
     "TicketHistoryResponseSchema",
     "TicketOkResponseSchema",
@@ -34,6 +35,15 @@ class TicketCreateSchema(Schema):
         ma_fields.String(),
         load_default=list,
     )
+
+
+class TicketEditSchema(Schema):
+    name = ma_fields.String(
+        validate=validate.Length(min=1, max=200),
+    )
+    text = ma_fields.String()
+    category_id = ma_fields.Integer()
+    tag_ids = ma_fields.List(ma_fields.Integer())
 
 
 class TicketFilterSchema(Schema):
@@ -82,6 +92,10 @@ class TicketHistoryResponseSchema(Schema):
     new_value = ma_fields.String(allow_none=True)
     created_at = ma_fields.DateTime(required=True)
     account_id = ma_fields.Integer(required=True)
+    email = ma_fields.Function(
+        lambda history: history.account.email,
+        required=True,
+    )
 
 
 class TicketResponseSchema(Schema):
@@ -103,6 +117,14 @@ class TicketResponseSchema(Schema):
 
     author_id = ma_fields.Integer(required=True)
     executor_id = ma_fields.Integer(allow_none=True)
+    author_email = ma_fields.Function(
+        lambda ticket: ticket.author.email,
+        required=True,
+    )
+    executor_email = ma_fields.Function(
+        lambda ticket: ticket.executor.email if ticket.executor else None,
+        allow_none=True,
+    )
 
     attachments = ma_fields.List(
         ma_fields.Nested(TicketAttachmentResponseSchema),

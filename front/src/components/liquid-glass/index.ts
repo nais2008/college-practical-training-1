@@ -1,4 +1,23 @@
 export { GlassButton, type GlassButtonProps, type GlassButtonSize } from './glass-button'
+export { GlassInput, GlassInputError, type GlassInputErrorProps, type GlassInputProps } from './glass-input'
+export { GlassSelect, type GlassSelectOption, type GlassSelectProps } from './glass-select'
+export {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogIcon,
+  GlassDialogTitle,
+  GlassDialogTrigger,
+  createAlertDialogController,
+  createConfirm,
+  createDialogController,
+  type GlassDialogCloseProps,
+  type GlassDialogContentProps,
+  type GlassDialogProps,
+  type GlassDialogTriggerProps,
+} from './glass-dialog'
 export { GlassActionButton, type GlassActionButtonProps, type GlassActionState, type GlassActionSweep } from './glass-action-button'
 export { GlassTabs, type GlassTabsProps, type GlassTabOption } from './glass-tabs'
 export { GlassBadge, type GlassBadgeProps } from './glass-badge'

@@ -1,0 +1,90 @@
+@use '../styles/variables' as vars;
+@use '../styles/mixins' as mixins;
+
+.shell {
+  min-height: 100dvh;
+  background:
+    radial-gradient(
+      circle at 8% 2%,
+      rgba(91, 157, 255, 0.18),
+      transparent 28rem
+    ),
+    radial-gradient(
+      circle at 94% 30%,
+      rgba(132, 93, 255, 0.14),
+      transparent 30rem
+    ),
+    var(--background);
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  backdrop-filter: blur(22px);
+  @include mixins.surface;
+}
+
+.navInner {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: 24px;
+  margin: 0 auto;
+  max-width: vars.$content-width;
+  padding: 14px 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brandMark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #70b7ff, #7557e8);
+  color: white;
+  box-shadow: 0 10px 24px rgba(84, 111, 222, 0.3);
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.main {
+  width: min(100% - 32px, vars.$content-width);
+  margin: 0 auto;
+  padding: 40px 0 72px;
+}
+
+@media (max-width: 760px) {
+  .navInner {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .links {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .main {
+    padding-top: 24px;
+  }
+}

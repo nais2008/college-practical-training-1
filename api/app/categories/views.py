@@ -1,10 +1,12 @@
 from aiohttp.web_exceptions import (
     HTTPBadRequest,
     HTTPConflict,
+    HTTPForbidden,
     HTTPNotFound,
 )
 from aiohttp_apispec import docs, request_schema, response_schema
 
+from app.auth.models import AccountRole
 from app.categories.schemas import (
     CategoriesResponseSchema,
     CategoryCreateSchema,
@@ -39,6 +41,8 @@ class CategoriesView(AuthRequiredView):
     @response_schema(ErrorResponseSchema, code=400)
     @response_schema(ErrorResponseSchema, code=403)
     async def post(self):
+        if self.request["account"].role != AccountRole.ADMIN:
+            raise HTTPForbidden(text="Admin access required")
         data = self.request["data"]
 
         category = await self.store.categories.create(
@@ -73,6 +77,8 @@ class CategoryView(AuthRequiredView):
     @response_schema(ErrorResponseSchema, code=403)
     @response_schema(ErrorResponseSchema, code=404)
     async def patch(self):
+        if self.request["account"].role != AccountRole.ADMIN:
+            raise HTTPForbidden(text="Admin access required")
         category_id = int(self.request.match_info["category_id"])
         data = self.request["data"]
 
@@ -93,6 +99,8 @@ class CategoryView(AuthRequiredView):
     @response_schema(ErrorResponseSchema, code=404)
     @response_schema(ErrorResponseSchema, code=409)
     async def delete(self):
+        if self.request["account"].role != AccountRole.ADMIN:
+            raise HTTPForbidden(text="Admin access required")
         category_id = int(self.request.match_info["category_id"])
 
         try:

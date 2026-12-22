@@ -156,6 +156,7 @@ parametrize-values-type = "tuple"
 
 [tool.pytest.ini_options]
 asyncio_mode="auto"
+pythonpath = ["."]
 filterwarnings = [
     "ignore::DeprecationWarning:asyncpg.*:",
     "ignore::DeprecationWarning:pytest_asyncio.plugin.*:",

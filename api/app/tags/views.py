@@ -1,6 +1,7 @@
-from aiohttp.web_exceptions import HTTPNotFound
+from aiohttp.web_exceptions import HTTPForbidden, HTTPNotFound
 from aiohttp_apispec import docs, request_schema, response_schema
 
+from app.auth.models import AccountRole
 from app.tags.schemas import (
     TagCreateSchema,
     TagOkResponseSchema,
@@ -32,6 +33,8 @@ class TagsView(AuthRequiredView):
     @response_schema(TagOkResponseSchema, code=201)
     @response_schema(ErrorResponseSchema, code=400)
     async def post(self):
+        if self.request["account"].role != AccountRole.ADMIN:
+            raise HTTPForbidden(text="Admin access required")
         data = self.request["data"]
         tag = await self.store.tags.get_or_create(data["name"])
 
@@ -60,6 +63,8 @@ class TagView(AuthRequiredView):
     @response_schema(ErrorResponseSchema, code=400)
     @response_schema(ErrorResponseSchema, code=404)
     async def patch(self):
+        if self.request["account"].role != AccountRole.ADMIN:
+            raise HTTPForbidden(text="Admin access required")
         tag_id = int(self.request.match_info["tag_id"])
         data = self.request["data"]
 
@@ -76,6 +81,8 @@ class TagView(AuthRequiredView):
     @docs(tags=["Tags"], summary="Delete tag")
     @response_schema(ErrorResponseSchema, code=404)
     async def delete(self):
+        if self.request["account"].role != AccountRole.ADMIN:
+            raise HTTPForbidden(text="Admin access required")
         tag_id = int(self.request.match_info["tag_id"])
 
         try:

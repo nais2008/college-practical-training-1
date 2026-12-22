@@ -1,14 +1,17 @@
+from aiohttp.web import FileResponse
 from aiohttp.web_exceptions import (
     HTTPBadRequest,
     HTTPForbidden,
     HTTPNotFound,
 )
 from aiohttp_apispec import docs, request_schema, response_schema
+from marshmallow import ValidationError
 
-from app.tickets.models import TicketStatus
+from app.tickets.models import TicketPriority, TicketStatus
 from app.tickets.schemas import (
     TicketAssignSchema,
     TicketCreateSchema,
+    TicketEditSchema,
     TicketFilterSchema,
     TicketOkResponseSchema,
     TicketPrioritySchema,
@@ -99,7 +102,6 @@ class TicketsView(AuthRequiredView):
         return json_response(data=TicketResponseSchema(many=True).dump(tickets))
 
     @docs(tags=["Tickets"], summary="Create ticket")
-    @request_schema(TicketCreateSchema)
     @response_schema(TicketOkResponseSchema, code=201)
     @response_schema(ErrorResponseSchema, code=400)
     @response_schema(ErrorResponseSchema, code=401)
@@ -155,7 +157,7 @@ class TicketsView(AuthRequiredView):
                 name=data["name"],
                 text=data["text"],
                 category_id=data["category_id"],
-                priority=data["priority"],
+                priority=TicketPriority(data["priority"]),
                 image_path=image_path,
                 tag_ids=data["tag_ids"],
                 tags=data["tags"],
@@ -164,7 +166,14 @@ class TicketsView(AuthRequiredView):
             for attachment in attachment_paths:
                 await self.store.tickets.add_attachment(
                     ticket_id=ticket.id,
+                    account=self.request["account"],
                     **attachment,
+                )
+
+            if attachment_paths:
+                ticket = await self.store.tickets.get_ticket(
+                    ticket_id=ticket.id,
+                    account=self.request["account"],
                 )
 
             return json_response(
@@ -172,14 +181,22 @@ class TicketsView(AuthRequiredView):
                 http_status=201,
             )
 
-        except ValueError as error:
+        except (ValidationError, ValueError) as error:
             if image_path:
                 delete_file(image_path)
 
             for attachment in attachment_paths:
                 delete_file(attachment["file_path"])
 
-            raise HTTPBadRequest(text=str(error))
+            if isinstance(error, ValidationError):
+                message = "; ".join(
+                    f"{field}: {', '.join(messages)}"
+                    for field, messages in error.messages.items()
+                )
+            else:
+                message = str(error)
+
+            raise HTTPBadRequest(text=message)
 
         except Exception:
             if image_path:
@@ -209,8 +226,28 @@ class TicketView(AuthRequiredView):
 
         return json_response(data=dump_ticket(ticket))
 
+    @docs(tags=["Tickets"], summary="Edit ticket")
+    @request_schema(TicketEditSchema)
+    @response_schema(TicketOkResponseSchema)
+    @response_schema(ErrorResponseSchema, code=400)
+    @response_schema(ErrorResponseSchema, code=403)
+    @response_schema(ErrorResponseSchema, code=404)
+    async def patch(self):
+        ticket_id = int(self.request.match_info["ticket_id"])
 
-class TicketStatusView(ExecutorRequiredView):
+        try:
+            ticket = await self.store.tickets.edit_ticket(
+                ticket_id=ticket_id,
+                account=self.request["account"],
+                **self.request["data"],
+            )
+        except (LookupError, PermissionError, ValueError) as error:
+            handle_accessor_error(error)
+
+        return json_response(data=dump_ticket(ticket))
+
+
+class TicketStatusView(AuthRequiredView):
     @docs(tags=["Tickets"], summary="Change ticket status")
     @request_schema(TicketStatusSchema)
     @response_schema(TicketOkResponseSchema)
@@ -248,7 +285,7 @@ class TicketPriorityView(AuthRequiredView):
             ticket = await self.store.tickets.change_priority(
                 ticket_id=ticket_id,
                 account=self.request["account"],
-                priority=data["priority"],
+                priority=TicketPriority(data["priority"]),
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
@@ -397,6 +434,28 @@ class TicketAttachmentsView(AuthRequiredView):
 
 
 class TicketAttachmentView(AuthRequiredView):
+    @docs(tags=["Tickets"], summary="Download ticket attachment")
+    async def get(self):
+        attachment_id = int(self.request.match_info["attachment_id"])
+
+        try:
+            attachment = await self.store.tickets.get_attachment(
+                attachment_id=attachment_id,
+                account=self.request["account"],
+            )
+        except (LookupError, PermissionError, ValueError) as error:
+            handle_accessor_error(error)
+
+        return FileResponse(
+            path=attachment.file_path,
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="{attachment.filename}"'
+                )
+            },
+            content_type=attachment.content_type,
+        )
+
     @docs(tags=["Tickets"], summary="Delete ticket attachment")
     @response_schema(ErrorResponseSchema, code=403)
     @response_schema(ErrorResponseSchema, code=404)
@@ -404,11 +463,12 @@ class TicketAttachmentView(AuthRequiredView):
         attachment_id = int(self.request.match_info["attachment_id"])
 
         try:
-            await self.store.tickets.delete_attachment(
+            file_path = await self.store.tickets.delete_attachment(
                 attachment_id=attachment_id,
                 account=self.request["account"],
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
 
+        delete_file(file_path)
         return json_response(data=None)

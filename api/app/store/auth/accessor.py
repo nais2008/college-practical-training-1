@@ -4,7 +4,7 @@ from aiohttp.web_exceptions import HTTPConflict, HTTPNotFound
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.auth.models import User, UserSession
+from app.auth.models import AccountRole, User, UserSession
 from app.auth.security import hash_password, hash_session_token
 from app.base.base_accessor import BaseAccessor
 
@@ -12,6 +12,14 @@ __all__ = ["AuthAccessor"]
 
 
 class AuthAccessor(BaseAccessor):
+    async def get_users(self, role: AccountRole | None = None) -> list[User]:
+        async with self.app.database.session() as session:
+            query = select(User).order_by(User.email)
+            if role is not None:
+                query = query.where(User.role == role)
+            result = await session.execute(query)
+            return list(result.scalars().all())
+
     async def get_user_by_email(self, email: str) -> User | None:
         async with self.app.database.session() as session:
             result = await session.execute(

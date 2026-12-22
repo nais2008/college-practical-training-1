@@ -274,6 +274,87 @@ class TicketAccessor(BaseAccessor):
 
             return list(result.scalars().all())
 
+    async def edit_ticket(
+        self,
+        ticket_id: int,
+        account: User,
+        **values,
+    ) -> Ticket:
+        async with self.app.database.session() as session:
+            ticket = await self._get_ticket(session, ticket_id)
+            self._check_ticket_access(ticket, account)
+
+            if account.role == AccountRole.EXECUTOR:
+                raise HTTPForbidden(text="Executors cannot edit tickets")
+
+            if not values:
+                raise ValueError("At least one field is required")
+
+            if any(key in values for key in ("category_id", "tag_ids")):
+                self._check_role(account, AccountRole.ADMIN)
+
+            if "name" in values and values["name"] != ticket.name:
+                self._add_history(
+                    session,
+                    ticket.id,
+                    account.id,
+                    action="name_changed",
+                    old_value=ticket.name,
+                    new_value=values["name"],
+                )
+                ticket.name = values["name"]
+
+            if "text" in values and values["text"] != ticket.text:
+                self._add_history(
+                    session,
+                    ticket.id,
+                    account.id,
+                    action="text_changed",
+                    old_value=ticket.text,
+                    new_value=values["text"],
+                )
+                ticket.text = values["text"]
+
+            if "category_id" in values:
+                category = await session.get(Category, values["category_id"])
+                if category is None:
+                    raise HTTPNotFound(text="Category not found")
+                if category.id != ticket.category_id:
+                    self._add_history(
+                        session,
+                        ticket.id,
+                        account.id,
+                        action="category_changed",
+                        old_value=str(ticket.category_id),
+                        new_value=str(category.id),
+                    )
+                    ticket.category_id = category.id
+
+            if "tag_ids" in values:
+                unique_ids = set(values["tag_ids"])
+                result = await session.execute(
+                    select(Tag).where(Tag.id.in_(unique_ids))
+                )
+                tags = list(result.scalars().all())
+                if len(tags) != len(unique_ids):
+                    raise HTTPNotFound(text="Tag not found")
+
+                old_ids = sorted(tag.id for tag in ticket.tags)
+                new_ids = sorted(tag.id for tag in tags)
+                if old_ids != new_ids:
+                    ticket.tags = tags
+                    self._add_history(
+                        session,
+                        ticket.id,
+                        account.id,
+                        action="tags_changed",
+                        old_value=",".join(map(str, old_ids)),
+                        new_value=",".join(map(str, new_ids)),
+                    )
+
+            await session.commit()
+            return await self._load_ticket(session, ticket.id)
+
     async def take_ticket(
         self,
         ticket_id: int,
@@ -500,6 +581,8 @@ class TicketAccessor(BaseAccessor):
         tag_ids: list[int],
         account: User,
     ) -> Ticket:
+        self._check_role(account, AccountRole.ADMIN)
+
         async with self.app.database.session() as session:
             ticket = await self._get_ticket(
                 session,
@@ -625,3 +708,25 @@ class TicketAccessor(BaseAccessor):
             await session.commit()
 
             return file_path
+
+    async def get_attachment(
+        self,
+        attachment_id: int,
+        account: User,
+    ) -> TicketAttachment:
+        async with self.app.database.session() as session:
+            result = await session.execute(
+                select(TicketAttachment).where(
+                    TicketAttachment.id == attachment_id
+                )
+            )
+            attachment = result.scalar_one_or_none()
+            if attachment is None:
+                raise HTTPNotFound(text="Attachment not found")
+
+            ticket = await session.get(Ticket, attachment.ticket_id)
+            if ticket is None:
+                raise HTTPNotFound(text="Ticket not found")
+
+            self._check_ticket_access(ticket, account)
+            return attachment

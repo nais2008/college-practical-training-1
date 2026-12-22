@@ -43,7 +43,7 @@ async def error_handling_middleware(request: "Request", handler):
                 e.status,
                 "http_error",
             ),
-            message=str(e),
+            message=e.reason or str(e),
         )
     except Exception as e:
         request.app.logger.error("Exception", exc_info=e)
