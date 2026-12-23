@@ -67,7 +67,7 @@ async def save_file(
     field: BodyPartReader,
     directory: str = "files",
     max_size: int = 10 * 1024 * 1024,
-) -> str:
+) -> tuple[str, int]:
     if not field.filename:
         raise ValueError("File was not provided")
 
@@ -93,7 +93,7 @@ async def save_file(
         file_path.unlink(missing_ok=True)
         raise
 
-    return file_path.as_posix()
+    return file_path.as_posix(), size
 
 
 async def save_image(

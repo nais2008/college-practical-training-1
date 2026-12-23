@@ -119,14 +119,14 @@ class TicketsView(AuthRequiredView):
                         image_path = await save_image(part)
 
                     elif part.name == "attachments":
-                        file_path = await save_file(part)
+                        file_path, size = await save_file(part)
+
                         attachment_paths.append(
                             {
                                 "filename": part.filename,
                                 "file_path": file_path,
-                                "content_type": part.headers.get(
-                                    "Content-Type"
-                                ),
+                                "content_type": part.headers.get("Content-Type"),
+                                "size": size,
                             }
                         )
 
@@ -397,12 +397,14 @@ class TicketAttachmentsView(AuthRequiredView):
             if part.name != "attachments":
                 continue
 
-            file_path = await save_file(part)
+            file_path, size = await save_file(part)
+
             attachments.append(
                 {
                     "filename": part.filename,
                     "file_path": file_path,
                     "content_type": part.headers.get("Content-Type"),
+                    "size": size,
                 }
             )
 
@@ -451,9 +453,9 @@ class TicketAttachmentView(AuthRequiredView):
             headers={
                 "Content-Disposition": (
                     f'attachment; filename="{attachment.filename}"'
-                )
+                ),
+                "Content-Type": attachment.content_type,
             },
-            content_type=attachment.content_type,
         )
 
     @docs(tags=["Tickets"], summary="Delete ticket attachment")
