@@ -12,6 +12,7 @@ class Store:
     def __init__(self, app: "Application"):
         self.app = app
 
+        from app.store.audit.accessor import AuditAccessor
         from app.store.auth.accessor import AuthAccessor
         from app.store.categories.accessor import CategoryAccessor
         from app.store.notifications.accessor import NotificationAccessor
@@ -20,6 +21,7 @@ class Store:
         from app.store.tickets.accessor import TicketAccessor
 
         self.auth = AuthAccessor(self.app)
+        self.audit = AuditAccessor(self.app)
         self.rabbitmq = RabbitMQAccessor(self.app)
         self.notifications = NotificationAccessor(self.app)
         self.tickets = TicketAccessor(self.app)

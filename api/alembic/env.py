@@ -10,6 +10,7 @@ from alembic import context
 from app.store.db.sqlalchemy_base import BaseModel
 from app.web.config import Config
 # models
+import app.audit.models
 import app.auth.models
 import app.categories.models
 import app.tags.models

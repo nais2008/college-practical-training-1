@@ -97,9 +97,11 @@ class TicketsView(AuthRequiredView):
                 **params,
             )
         except (ValueError, TypeError) as error:
-            raise HTTPBadRequest(text=str(error))
+            raise HTTPBadRequest(text=str(error)) from error
 
-        return json_response(data=TicketResponseSchema(many=True).dump(tickets))
+        return json_response(
+            data=TicketResponseSchema(many=True).dump(tickets)
+        )
 
     @docs(tags=["Tickets"], summary="Create ticket")
     @response_schema(TicketOkResponseSchema, code=201)
@@ -125,7 +127,9 @@ class TicketsView(AuthRequiredView):
                             {
                                 "filename": part.filename,
                                 "file_path": file_path,
-                                "content_type": part.headers.get("Content-Type"),
+                                "content_type": part.headers.get(
+                                    "Content-Type"
+                                ),
                                 "size": size,
                             }
                         )
@@ -176,6 +180,21 @@ class TicketsView(AuthRequiredView):
                     account=self.request["account"],
                 )
 
+            await self.store.audit.create(
+                request=self.request,
+                action="ticket.created",
+                description="Ticket created",
+                entity_type="ticket",
+                entity_id=ticket.id,
+                details={
+                    "name": ticket.name,
+                    "category_id": ticket.category_id,
+                    "priority": ticket.priority.value,
+                    "attachments_count": len(attachment_paths),
+                    "has_image": image_path is not None,
+                },
+            )
+
             return json_response(
                 data=dump_ticket(ticket),
                 http_status=201,
@@ -196,7 +215,7 @@ class TicketsView(AuthRequiredView):
             else:
                 message = str(error)
 
-            raise HTTPBadRequest(text=message)
+            raise HTTPBadRequest(text=message) from error
 
         except Exception:
             if image_path:
@@ -234,15 +253,40 @@ class TicketView(AuthRequiredView):
     @response_schema(ErrorResponseSchema, code=404)
     async def patch(self):
         ticket_id = int(self.request.match_info["ticket_id"])
+        data = self.request["data"]
 
         try:
+            old_ticket = await self.store.tickets.get_ticket(
+                ticket_id=ticket_id,
+                account=self.request["account"],
+            )
+
+            old_values = {
+                key: getattr(old_ticket, key)
+                for key in data
+                if hasattr(old_ticket, key)
+            }
+
             ticket = await self.store.tickets.edit_ticket(
                 ticket_id=ticket_id,
                 account=self.request["account"],
-                **self.request["data"],
+                **data,
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.updated",
+            description="Ticket updated",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "changed_fields": list(data.keys()),
+                "old_values": old_values,
+                "new_values": data,
+            },
+        )
 
         return json_response(data=dump_ticket(ticket))
 
@@ -259,6 +303,12 @@ class TicketStatusView(AuthRequiredView):
         data = self.request["data"]
 
         try:
+            old_ticket = await self.store.tickets.get_ticket(
+                ticket_id=ticket_id,
+                account=self.request["account"],
+            )
+            old_status = old_ticket.status.value
+
             ticket = await self.store.tickets.change_status(
                 ticket_id=ticket_id,
                 account=self.request["account"],
@@ -266,6 +316,18 @@ class TicketStatusView(AuthRequiredView):
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.status_changed",
+            description="Ticket status changed",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "old_status": old_status,
+                "new_status": ticket.status.value,
+            },
+        )
 
         return json_response(data=dump_ticket(ticket))
 
@@ -282,6 +344,12 @@ class TicketPriorityView(AuthRequiredView):
         data = self.request["data"]
 
         try:
+            old_ticket = await self.store.tickets.get_ticket(
+                ticket_id=ticket_id,
+                account=self.request["account"],
+            )
+            old_priority = old_ticket.priority.value
+
             ticket = await self.store.tickets.change_priority(
                 ticket_id=ticket_id,
                 account=self.request["account"],
@@ -289,6 +357,18 @@ class TicketPriorityView(AuthRequiredView):
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.priority_changed",
+            description="Ticket priority changed",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "old_priority": old_priority,
+                "new_priority": ticket.priority.value,
+            },
+        )
 
         return json_response(data=dump_ticket(ticket))
 
@@ -310,6 +390,17 @@ class TicketTakeView(ExecutorRequiredView):
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
 
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.taken",
+            description="Executor took ticket",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "executor_id": self.request["account"].id,
+            },
+        )
+
         return json_response(data=dump_ticket(ticket))
 
 
@@ -325,6 +416,12 @@ class TicketAssignView(AdminRequiredView):
         data = self.request["data"]
 
         try:
+            old_ticket = await self.store.tickets.get_ticket(
+                ticket_id=ticket_id,
+                account=self.request["account"],
+            )
+            old_executor_id = old_ticket.executor_id
+
             ticket = await self.store.tickets.assign_executor(
                 ticket_id=ticket_id,
                 executor_id=data["executor_id"],
@@ -332,6 +429,18 @@ class TicketAssignView(AdminRequiredView):
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.executor_assigned",
+            description="Ticket executor assigned",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "old_executor_id": old_executor_id,
+                "new_executor_id": ticket.executor_id,
+            },
+        )
 
         return json_response(data=dump_ticket(ticket))
 
@@ -353,6 +462,12 @@ class TicketImageView(AuthRequiredView):
         image_path = await save_image(part)
 
         try:
+            old_ticket = await self.store.tickets.get_ticket(
+                ticket_id=ticket_id,
+                account=self.request["account"],
+            )
+            had_image = old_ticket.image_path is not None
+
             ticket = await self.store.tickets.update_image(
                 ticket_id=ticket_id,
                 account=self.request["account"],
@@ -361,6 +476,17 @@ class TicketImageView(AuthRequiredView):
         except (LookupError, PermissionError, ValueError) as error:
             delete_file(image_path)
             handle_accessor_error(error)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.image_updated",
+            description="Ticket image updated",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "had_previous_image": had_image,
+            },
+        )
 
         return json_response(data=dump_ticket(ticket))
 
@@ -372,12 +498,29 @@ class TicketImageView(AuthRequiredView):
         ticket_id = int(self.request.match_info["ticket_id"])
 
         try:
+            old_ticket = await self.store.tickets.get_ticket(
+                ticket_id=ticket_id,
+                account=self.request["account"],
+            )
+            had_image = old_ticket.image_path is not None
+
             ticket = await self.store.tickets.delete_image(
                 ticket_id=ticket_id,
                 account=self.request["account"],
             )
         except (LookupError, PermissionError, ValueError) as error:
             handle_accessor_error(error)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.image_deleted",
+            description="Ticket image deleted",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "had_image": had_image,
+            },
+        )
 
         return json_response(data=dump_ticket(ticket))
 
@@ -393,25 +536,25 @@ class TicketAttachmentsView(AuthRequiredView):
         reader = await self.request.multipart()
         attachments = []
 
-        while part := await reader.next():
-            if part.name != "attachments":
-                continue
-
-            file_path, size = await save_file(part)
-
-            attachments.append(
-                {
-                    "filename": part.filename,
-                    "file_path": file_path,
-                    "content_type": part.headers.get("Content-Type"),
-                    "size": size,
-                }
-            )
-
-        if not attachments:
-            raise HTTPBadRequest(text="Attachments are required")
-
         try:
+            while part := await reader.next():
+                if part.name != "attachments":
+                    continue
+
+                file_path, size = await save_file(part)
+
+                attachments.append(
+                    {
+                        "filename": part.filename,
+                        "file_path": file_path,
+                        "content_type": part.headers.get("Content-Type"),
+                        "size": size,
+                    }
+                )
+
+            if not attachments:
+                raise HTTPBadRequest(text="Attachments are required")
+
             for attachment in attachments:
                 await self.store.tickets.add_attachment(
                     ticket_id=ticket_id,
@@ -423,11 +566,33 @@ class TicketAttachmentsView(AuthRequiredView):
                 ticket_id=ticket_id,
                 account=self.request["account"],
             )
+
         except (LookupError, PermissionError, ValueError) as error:
             for attachment in attachments:
                 delete_file(attachment["file_path"])
 
             handle_accessor_error(error)
+
+        except Exception:
+            for attachment in attachments:
+                delete_file(attachment["file_path"])
+
+            raise
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.attachments_added",
+            description="Ticket attachments added",
+            entity_type="ticket",
+            entity_id=ticket.id,
+            details={
+                "attachments_count": len(attachments),
+                "filenames": [
+                    attachment["filename"]
+                    for attachment in attachments
+                ],
+            },
+        )
 
         return json_response(
             data=dump_ticket(ticket),
@@ -465,6 +630,14 @@ class TicketAttachmentView(AuthRequiredView):
         attachment_id = int(self.request.match_info["attachment_id"])
 
         try:
+            attachment = await self.store.tickets.get_attachment(
+                attachment_id=attachment_id,
+                account=self.request["account"],
+            )
+
+            ticket_id = attachment.ticket_id
+            filename = attachment.filename
+
             file_path = await self.store.tickets.delete_attachment(
                 attachment_id=attachment_id,
                 account=self.request["account"],
@@ -473,4 +646,17 @@ class TicketAttachmentView(AuthRequiredView):
             handle_accessor_error(error)
 
         delete_file(file_path)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="ticket.attachment_deleted",
+            description="Ticket attachment deleted",
+            entity_type="ticket",
+            entity_id=ticket_id,
+            details={
+                "attachment_id": attachment_id,
+                "filename": filename,
+            },
+        )
+
         return json_response(data=None)

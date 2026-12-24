@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ru" className="h-full antialiased">
+      <meta name="apple-mobile-web-app-title" content="Service Desk" />
       <body className="flex min-h-full flex-col">
         <HeadProvider>{children}</HeadProvider>
       </body>

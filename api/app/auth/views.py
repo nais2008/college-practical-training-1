@@ -46,7 +46,7 @@ class RegisterView(View):
         data = self.request["data"]
 
         try:
-            user = await self.request.app.store.auth.create_account(
+            user = await self.store.auth.create_account(
                 email=data["email"],
                 password_hash=hash_password(data["password"]),
                 role=data["role"],
@@ -56,6 +56,19 @@ class RegisterView(View):
                 409,
                 message="User with this email already exists",
             )
+
+        await self.store.audit.create(
+            request=self.request,
+            action="auth.register",
+            description="User registered",
+            entity_type="user",
+            entity_id=user.id,
+            details={
+                "email": user.email,
+                "role": user.role.value,
+            },
+            user_id=user.id,
+        )
 
         return json_response(
             data=UserResponseSchema().dump(user),
@@ -71,7 +84,7 @@ class LoginView(View):
     async def post(self):
         data = self.request["data"]
 
-        accessor = self.request.app.store.auth
+        accessor = self.store.auth
         user = await accessor.get_user_by_email(data["email"])
 
         if user is None or not verify_password(
@@ -89,6 +102,15 @@ class LoginView(View):
             account_id=user.id,
             token=token,
             lifetime=SESSION_LIFETIME,
+        )
+
+        await self.store.audit.create(
+            request=self.request,
+            action="auth.login",
+            description="User logged in",
+            entity_type="user",
+            entity_id=user.id,
+            user_id=user.id,
         )
 
         await self.store.notifications.publish_login(user)
@@ -115,9 +137,20 @@ class LogoutView(View):
     @response_schema(LogoutResponseSchema, code=200)
     async def post(self):
         token = self.request.cookies.get(SESSION_COOKIE)
+        account = self.request.get("account")
 
         if token:
-            await self.request.app.store.auth.revoke_session(token)
+            await self.store.auth.revoke_session(token)
+
+        if account:
+            await self.store.audit.create(
+                request=self.request,
+                action="auth.logout",
+                description="User logged out",
+                entity_type="user",
+                entity_id=account.id,
+                user_id=account.id,
+            )
 
         response = json_response(
             data={"message": "Logged out"},
@@ -193,6 +226,11 @@ class MeView(AuthRequiredView):
             if not data:
                 raise ValueError("No fields to update")
 
+            old_email = user.email
+            email_changed = "email" in data
+            password_changed = "password" in data
+            avatar_changed = new_image_path is not None
+
             old_image_path = user.image_path
 
             user = await accessor.update_account(
@@ -223,6 +261,22 @@ class MeView(AuthRequiredView):
 
         if new_image_path:
             delete_file(old_image_path)
+
+        await self.store.audit.create(
+            request=self.request,
+            action="auth.account_updated",
+            description="User updated account",
+            entity_type="user",
+            entity_id=user.id,
+            details={
+                "email_changed": email_changed,
+                "password_changed": password_changed,
+                "avatar_changed": avatar_changed,
+                "old_email": old_email if email_changed else None,
+                "new_email": user.email if email_changed else None,
+            },
+            user_id=user.id,
+        )
 
         return json_response(
             data=UserResponseSchema().dump(user),
