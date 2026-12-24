@@ -58,3 +58,28 @@ export type Ticket = {
   created_at: string
   updated_at: string
 }
+
+export type AuditLog = {
+  id: number
+  user_id: number | null
+  action: string
+  entity_type: string | null
+  entity_id: number | null
+  description: string
+  details: Record<string, unknown> | null
+  ip_address: string | null
+  user_agent: string | null
+  created_at: string
+}
+
+export type AuditMeta = {
+  total: number
+  limit: number
+  offset: number
+}
+
+export type AuditListResponse = {
+  status: string
+  data: AuditLog[]
+  meta: AuditMeta
+}

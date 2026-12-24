@@ -27,4 +27,6 @@ export const queryKeys = {
   tickets: (filters?: Record<string, unknown>) =>
     ['tickets', filters ?? {}] as const,
   ticket: (id: number) => ['ticket', id] as const,
+  audit: (filters?: Record<string, unknown>) =>
+    ['audit', filters ?? {}] as const,
 }

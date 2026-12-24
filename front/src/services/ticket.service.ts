@@ -7,6 +7,9 @@ export type TicketFilters = {
   status?: string
   priority?: string
   category_id?: string
+  executor_id?: string
+  limit?: number
+  offset?: number
 }
 
 export type UpdateTicketParams = {

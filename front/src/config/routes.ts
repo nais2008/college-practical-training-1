@@ -41,4 +41,5 @@ export const ROUTES = {
     path: '/tickets/:id',
     create: (id: number | string) => `/tickets/${id}`,
   },
+  ADMIN: { path: '/admin', create: () => '/admin' },
 } as const

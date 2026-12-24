@@ -69,3 +69,9 @@ export const getUsers = async (role?: UserRole) => {
   )
   return response.data.data
 }
+
+export const updateUserRole = async (id: number, role: UserRole) => {
+  // Backend PATCH /users/{user_id}/role dumps through OkUserResponseSchema,
+  // so callers refetch the users list instead of relying on response.data.data.
+  await apiClient.patch(API_ENDPOINTS.USERS.role(id), { role })
+}

@@ -10,6 +10,7 @@ import { GlassCard } from '@/components/liquid-glass'
 import { ROUTES } from '@/config/routes'
 import { useAuth } from '@/hooks/use-auth'
 import ProtectedLayout from '@/layouts/protected-layout'
+import Image from 'next/image'
 
 const ROLE_LABELS = {
   applicant: 'Заявитель',
@@ -51,7 +52,7 @@ export default observer(function ProfilePage() {
             <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
               <div className="grid size-24 place-items-center overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-br from-indigo-500 to-violet-600 text-2xl font-semibold text-white shadow-lg dark:border-neutral-900">
                 {user.avatar ? (
-                  <img
+                  <Image
                     src={user.avatar}
                     alt="Аватар пользователя"
                     className="size-full object-cover"

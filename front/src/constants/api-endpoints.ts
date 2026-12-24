@@ -7,6 +7,10 @@ export const API_ENDPOINTS = {
   },
   USERS: {
     list: () => '/users',
+    role: (id: number) => `/users/${id}/role`,
+  },
+  AUDIT: {
+    list: () => '/audit',
   },
   CATEGORIES: {
     list: () => '/categories',
