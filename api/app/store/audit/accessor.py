@@ -2,9 +2,9 @@ from typing import Any
 
 from sqlalchemy import func, select
 
-from app.web.app import Request
 from app.audit.models import AuditLog
 from app.base.base_accessor import BaseAccessor
+from app.web.app import Request
 
 
 class AuditAccessor(BaseAccessor):
@@ -21,9 +21,9 @@ class AuditAccessor(BaseAccessor):
         account = request.get("account")
 
         audit_log = AuditLog(
-            user_id=user_id if user_id is not None else (
-                account.id if account else None
-            ),
+            user_id=user_id
+            if user_id is not None
+            else (account.id if account else None),
             action=action,
             description=description,
             entity_type=entity_type,
@@ -82,8 +82,7 @@ class AuditAccessor(BaseAccessor):
             total = await session.scalar(count_query)
 
             result = await session.execute(
-                query
-                .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+                query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
                 .limit(limit)
                 .offset(offset)
             )

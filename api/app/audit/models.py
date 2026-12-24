@@ -2,11 +2,11 @@ import datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     DateTime,
     ForeignKey,
     Index,
-    JSON,
     String,
     Text,
     func,

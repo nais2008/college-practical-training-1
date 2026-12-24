@@ -179,7 +179,7 @@ export default function TicketDetail({ ticketId }: { ticketId: number }) {
                 </GlassButton>
               )}
             </div>
-            <p className="mt-6 text-[15px] leading-7 whitespace-pre-wrap text-neutral-600 dark:text-neutral-300">
+            <p className="mt-6 text-[15px] leading-7 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-neutral-600 dark:text-neutral-300">
               {ticket.text}
             </p>
             <div className="mt-7 flex flex-wrap gap-2">

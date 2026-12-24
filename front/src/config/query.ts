@@ -1,17 +1,20 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryCache, QueryClient } from '@tanstack/react-query'
 
 export const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 30_000,
-        retry: 1,
+        staleTime: 60 * 1000,
+        retry: 3,
         refetchOnWindowFocus: false,
       },
       mutations: {
         retry: 0,
       },
     },
+    queryCache: new QueryCache({
+      onError: (error) => console.error(error),
+    }),
   })
 
 export const queryKeys = {

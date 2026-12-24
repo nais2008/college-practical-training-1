@@ -91,9 +91,6 @@ export default function NewTicketPage() {
           <ArrowLeft size={16} /> К заявкам
         </Link>
         <h1 className="page-title">Новая заявка</h1>
-        <p className="page-subtitle">
-          Опишите проблему — команда увидит её сразу после отправки.
-        </p>
         <GlassCard className="mt-8 p-6 sm:p-8">
           <form
             className="flex flex-col gap-6"

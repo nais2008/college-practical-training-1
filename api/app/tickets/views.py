@@ -99,9 +99,7 @@ class TicketsView(AuthRequiredView):
         except (ValueError, TypeError) as error:
             raise HTTPBadRequest(text=str(error)) from error
 
-        return json_response(
-            data=TicketResponseSchema(many=True).dump(tickets)
-        )
+        return json_response(data=TicketResponseSchema(many=True).dump(tickets))
 
     @docs(tags=["Tickets"], summary="Create ticket")
     @response_schema(TicketOkResponseSchema, code=201)
@@ -588,8 +586,7 @@ class TicketAttachmentsView(AuthRequiredView):
             details={
                 "attachments_count": len(attachments),
                 "filenames": [
-                    attachment["filename"]
-                    for attachment in attachments
+                    attachment["filename"] for attachment in attachments
                 ],
             },
         )

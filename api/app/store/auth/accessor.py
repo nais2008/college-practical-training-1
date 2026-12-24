@@ -125,3 +125,27 @@ class AuthAccessor(BaseAccessor):
             await session.refresh(user)
 
             return user
+
+    async def update_role(
+        self,
+        user_id: int,
+        role: AccountRole,
+    ) -> User:
+        async with self.app.database.session() as session:
+            user = await session.get(User, user_id)
+
+            if user is None:
+                raise LookupError("User not found")
+
+            if not isinstance(role, AccountRole):
+                try:
+                    role = AccountRole(role)
+                except ValueError:
+                    raise ValueError("Invalid user role")
+
+            user.role = role.value
+
+            await session.commit()
+            await session.refresh(user)
+
+            return user

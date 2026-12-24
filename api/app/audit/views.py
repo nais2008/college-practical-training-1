@@ -18,30 +18,22 @@ class AuditListView(AdminRequiredView):
             limit = int(self.request.query.get("limit", 20))
             offset = int(self.request.query.get("offset", 0))
         except ValueError as exc:
-            raise HTTPBadRequest(
-                text="Invalid query parameters"
-            ) from exc
+            raise HTTPBadRequest(text="Invalid query parameters") from exc
 
         if limit < 1 or limit > 100 or offset < 0:
-            raise HTTPBadRequest(
-                text="Invalid pagination parameters"
-            )
+            raise HTTPBadRequest(text="Invalid pagination parameters")
 
         if user_id is not None:
             try:
                 user_id = int(user_id)
             except ValueError as exc:
-                raise HTTPBadRequest(
-                    text="Invalid user_id"
-                ) from exc
+                raise HTTPBadRequest(text="Invalid user_id") from exc
 
         if entity_id is not None:
             try:
                 entity_id = int(entity_id)
             except ValueError as exc:
-                raise HTTPBadRequest(
-                    text="Invalid entity_id"
-                ) from exc
+                raise HTTPBadRequest(text="Invalid entity_id") from exc
 
         logs, total = await self.store.audit.get_all(
             user_id=user_id,

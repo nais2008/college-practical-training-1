@@ -1,8 +1,8 @@
 from marshmallow import Schema, fields
 
 __all__ = [
-    "AuditLogResponseSchema",
     "AuditListResponseSchema",
+    "AuditLogResponseSchema",
 ]
 
 
