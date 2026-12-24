@@ -1,0 +1,17 @@
+.git
+.gitignore
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+.gitignore
+.env
+**/.venv
+**/.ruff_cache
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+api/uploads
+notification/.pytest_cache

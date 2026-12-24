@@ -1,0 +1,16 @@
+@mixin surface {
+  border: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  background: color-mix(in srgb, var(--background) 78%, transparent);
+  backdrop-filter: blur(20px);
+}
+
+@mixin focus-ring {
+  outline: 2px solid color-mix(in srgb, var(--primary) 36%, transparent);
+  outline-offset: 2px;
+}
+
+@mixin mobile {
+  @media (max-width: 760px) {
+    @content;
+  }
+}
