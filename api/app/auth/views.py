@@ -65,7 +65,7 @@ class RegisterView(View):
             entity_id=user.id,
             details={
                 "email": user.email,
-                "role": user.role.value,
+                "role": str(user.role),
             },
             user_id=user.id,
         )

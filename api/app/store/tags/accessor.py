@@ -2,6 +2,7 @@ import re
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 
 from app.base.base_accessor import BaseAccessor
 from app.tags.models import Tag
@@ -30,6 +31,23 @@ class TagAccessor(BaseAccessor):
     async def get_by_id(self, tag_id: int) -> Tag | None:
         async with self.app.database.session() as session:
             return await session.get(Tag, tag_id)
+
+    async def create(self, name: str) -> Tag:
+        self.validate_name(name)
+
+        async with self.app.database.session() as session:
+            tag = Tag(name=name)
+            session.add(tag)
+
+            try:
+                await session.commit()
+            except IntegrityError as exc:
+                await session.rollback()
+                raise ValueError("Tag with this name already exists") from exc
+
+            await session.refresh(tag)
+
+            return tag
 
     async def get_or_create(self, name: str) -> Tag:
         self.validate_name(name)
@@ -92,7 +110,12 @@ class TagAccessor(BaseAccessor):
 
             tag.name = name
 
-            await session.commit()
+            try:
+                await session.commit()
+            except IntegrityError as exc:
+                await session.rollback()
+                raise ValueError("Tag with this name already exists") from exc
+
             await session.refresh(tag)
 
             return tag

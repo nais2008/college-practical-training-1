@@ -32,7 +32,14 @@ class CategoryAccessor(BaseAccessor):
             )
 
             session.add(category)
-            await session.commit()
+            try:
+                await session.commit()
+            except IntegrityError as exc:
+                await session.rollback()
+                raise ValueError(
+                    "Category with this name already exists"
+                ) from exc
+
             await session.refresh(category)
 
             return category
@@ -55,7 +62,14 @@ class CategoryAccessor(BaseAccessor):
             if description is not None:
                 category.description = description
 
-            await session.commit()
+            try:
+                await session.commit()
+            except IntegrityError as exc:
+                await session.rollback()
+                raise ValueError(
+                    "Category with this name already exists"
+                ) from exc
+
             await session.refresh(category)
 
             return category

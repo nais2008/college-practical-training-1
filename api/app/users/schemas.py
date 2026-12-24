@@ -3,7 +3,7 @@ from marshmallow import Schema, fields as ma_fields, validate
 from app.auth.schemas import UserResponseSchema
 from app.web.schemas import OkResponseSchema
 
-__all__ = ["UserFilterSchema", "UsersResponseSchema", "UpdateRoleSchema"]
+__all__ = ["UpdateRoleSchema", "UserFilterSchema", "UsersResponseSchema"]
 
 
 class UserFilterSchema(Schema):

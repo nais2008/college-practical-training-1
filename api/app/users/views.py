@@ -1,9 +1,18 @@
 from aiohttp.web_exceptions import HTTPBadRequest
-from aiohttp_apispec import docs, request_schema, response_schema, querystring_schema
+from aiohttp_apispec import (
+    docs,
+    querystring_schema,
+    request_schema,
+    response_schema,
+)
 
 from app.auth.models import AccountRole
 from app.auth.schemas import OkUserResponseSchema, UserResponseSchema
-from app.users.schemas import UpdateRoleSchema, UserFilterSchema, UsersResponseSchema
+from app.users.schemas import (
+    UpdateRoleSchema,
+    UserFilterSchema,
+    UsersResponseSchema,
+)
 from app.web.mixins import AdminRequiredView, AuthRequiredView
 from app.web.schemas import ErrorResponseSchema
 from app.web.utils import error_json_response, json_response

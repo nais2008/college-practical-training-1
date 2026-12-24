@@ -1,5 +1,6 @@
 import json
 import typing
+from http import HTTPStatus
 
 from aiohttp.web_exceptions import HTTPException, HTTPUnprocessableEntity
 from aiohttp.web_middlewares import middleware
@@ -37,13 +38,34 @@ async def error_handling_middleware(request: "Request", handler):
             data=json.loads(e.text),
         )
     except HTTPException as e:
+        message = e.reason or str(e)
+        status_phrase = (
+            HTTPStatus(e.status).phrase
+            if e.status in HTTPStatus._value2member_map_
+            else None
+        )
+        text = (e.text or "").strip()
+
+        if text and message == status_phrase:
+            try:
+                payload = json.loads(text)
+            except (TypeError, ValueError):
+                payload = None
+
+            if isinstance(payload, dict):
+                detail = payload.get("message") or payload.get("error")
+                if detail:
+                    message = str(detail)
+            elif len(text) <= 500 and not text.startswith("<"):
+                message = text
+
         return error_json_response(
             http_status=e.status,
             status=HTTP_ERROR_CODES.get(
                 e.status,
                 "http_error",
             ),
-            message=e.reason or str(e),
+            message=message,
         )
     except Exception as e:
         request.app.logger.error("Exception", exc_info=e)

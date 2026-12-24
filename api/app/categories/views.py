@@ -1,5 +1,4 @@
 from aiohttp.web_exceptions import (
-    HTTPBadRequest,
     HTTPConflict,
     HTTPForbidden,
     HTTPNotFound,
@@ -40,14 +39,30 @@ class CategoriesView(AuthRequiredView):
     @response_schema(CategoryOkResponseSchema, code=201)
     @response_schema(ErrorResponseSchema, code=400)
     @response_schema(ErrorResponseSchema, code=403)
+    @response_schema(ErrorResponseSchema, code=409)
     async def post(self):
         if self.request["account"].role != AccountRole.ADMIN:
             raise HTTPForbidden(text="Admin access required")
         data = self.request["data"]
 
-        category = await self.store.categories.create(
-            name=data["name"],
-            description=data.get("description"),
+        try:
+            category = await self.store.categories.create(
+                name=data["name"],
+                description=data.get("description"),
+            )
+        except ValueError as error:
+            raise HTTPConflict(text=str(error)) from error
+
+        await self.store.audit.create(
+            request=self.request,
+            action="category.created",
+            description="Category created",
+            entity_type="category",
+            entity_id=category.id,
+            details={
+                "name": category.name,
+                "description": category.description,
+            },
         )
 
         return json_response(
@@ -76,6 +91,7 @@ class CategoryView(AuthRequiredView):
     @response_schema(ErrorResponseSchema, code=400)
     @response_schema(ErrorResponseSchema, code=403)
     @response_schema(ErrorResponseSchema, code=404)
+    @response_schema(ErrorResponseSchema, code=409)
     async def patch(self):
         if self.request["account"].role != AccountRole.ADMIN:
             raise HTTPForbidden(text="Admin access required")
@@ -83,6 +99,10 @@ class CategoryView(AuthRequiredView):
         data = self.request["data"]
 
         try:
+            old_category = await self.store.categories.get_by_id(category_id)
+            if old_category is None:
+                raise LookupError
+
             category = await self.store.categories.update(
                 category_id=category_id,
                 **data,
@@ -90,7 +110,33 @@ class CategoryView(AuthRequiredView):
         except LookupError:
             raise HTTPNotFound(text="Category not found")
         except ValueError as error:
-            raise HTTPBadRequest(text=str(error))
+            raise HTTPConflict(text=str(error)) from error
+
+        changed_fields = [
+            field
+            for field in ("name", "description")
+            if getattr(old_category, field) != getattr(category, field)
+        ]
+
+        if changed_fields:
+            await self.store.audit.create(
+                request=self.request,
+                action="category.updated",
+                description="Category updated",
+                entity_type="category",
+                entity_id=category.id,
+                details={
+                    "changed_fields": changed_fields,
+                    "old_values": {
+                        field: getattr(old_category, field)
+                        for field in changed_fields
+                    },
+                    "new_values": {
+                        field: getattr(category, field)
+                        for field in changed_fields
+                    },
+                },
+            )
 
         return json_response(data=CategoryResponseSchema().dump(category))
 
@@ -104,10 +150,23 @@ class CategoryView(AuthRequiredView):
         category_id = int(self.request.match_info["category_id"])
 
         try:
+            category = await self.store.categories.get_by_id(category_id)
+            if category is None:
+                raise LookupError
+
             await self.store.categories.delete(category_id)
         except LookupError:
             raise HTTPNotFound(text="Category not found")
         except ValueError as error:
             raise HTTPConflict(text=str(error))
+
+        await self.store.audit.create(
+            request=self.request,
+            action="category.deleted",
+            description="Category deleted",
+            entity_type="category",
+            entity_id=category_id,
+            details={"name": category.name},
+        )
 
         return json_response(data=None)
